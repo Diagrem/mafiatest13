@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>실시간 마피아 진행 시스템</title>
+  <style>
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;min-height:100%;overflow-y:auto;font-family:Arial,"Noto Sans KR",sans-serif;background:#07152f;color:#f4f7fb}
+    body{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+    .wrap{max-width:1300px;margin:0 auto;padding:18px}
+    h1{margin:0 0 10px;font-size:44px;line-height:1.1}
+    .sub{font-size:20px;font-weight:700;margin-bottom:16px;line-height:1.5}
+    .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:start}
+    .card{background:#0c2146;border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.25);margin-bottom:18px}
+    .section-title{font-size:24px;font-weight:900;margin-bottom:14px}
+    .muted{color:#b8c4dd;line-height:1.6}
+    .tiny{font-size:13px;color:#b8c4dd;line-height:1.5}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .between{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    input,button,select,textarea{font-size:16px;border:none;border-radius:16px;padding:14px 16px}
+    input,select,textarea{background:#f3f6fb;color:#111;width:100%}
+    button{cursor:pointer;font-weight:900}
+    .btn-green{background:#24c85e;color:#042710}.btn-blue{background:#39b8f0;color:#04283c}.btn-yellow{background:#d39717;color:#2f1d00}.btn-purple{background:#8c74df;color:#170f3d}.btn-red{background:#f04747;color:#fff}.btn-gray{background:#2e446c;color:#fff}.btn-dark{background:#1a2d54;color:#fff}.btn-orange{background:#ff9f1c;color:#311a00}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .pill{display:inline-block;padding:8px 12px;border-radius:999px;background:#15376a;font-weight:800;color:#d8ebff}
+    .notice{background:#223866;border:2px solid #ffd54a;padding:18px;border-radius:20px;white-space:pre-line;line-height:1.8;font-size:22px;font-weight:900;color:#ffe45e;box-shadow:0 0 0 1px rgba(255,229,94,.15) inset}
+    .counts{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;margin:10px 0 14px}
+    .count-btn{background:#10294f;color:#fff;padding:14px 8px;text-align:center;border-radius:16px;font-weight:900;border:2px solid transparent}
+    .count-btn.active{background:#39b8f0;color:#062338}
+    .toggle-chip{background:#16325e;color:#fff;padding:10px 14px;border-radius:14px;border:2px solid transparent;font-weight:900;cursor:pointer}
+    .toggle-chip.active{background:#24c85e;color:#042710}
+    .player-list,.action-list,.role-grid{display:grid;gap:10px}
+    .player-item,.action-item,.vote-item{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#10294f;padding:12px 14px;border-radius:16px}
+    .dead{opacity:.55;text-decoration:line-through}.hidden-role{color:#8ea4c6}
+    .role-summary{display:flex;gap:8px;flex-wrap:wrap}.role-chip{background:#12305e;border:1px solid rgba(255,255,255,.08);padding:10px 12px;border-radius:14px;font-weight:800;cursor:pointer}
+    .role-card{min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#10294f;border:1px dashed rgba(255,255,255,.2);border-radius:18px;padding:18px}
+    .role-name{font-size:56px;font-weight:900;margin:10px 0;line-height:1.05}
+    .target-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .target-box{background:#10294f;padding:12px;border-radius:16px;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:74px}
+    .divider{height:1px;background:rgba(255,255,255,.08);margin:14px 0}
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:99}.modal-bg.show{display:flex}
+    .modal{max-width:620px;width:100%;background:#10294f;border-radius:22px;padding:22px;border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+    .modal h3{margin:0 0 12px;font-size:28px}.modal p{white-space:pre-line;line-height:1.8}
+    .warning{background:#16325e;padding:14px;border-radius:18px;line-height:1.8}
+    .stage-box{background:#10294f;border-radius:18px;padding:16px}
+    .big-stage{font-size:34px;font-weight:900;line-height:1.15;margin:6px 0 10px}
+    .current-selection{background:#16325e;border-radius:18px;padding:14px;line-height:1.7}
+    .victory{display:none;background:linear-gradient(180deg,#173665,#10294f);border:2px solid #ffd54a}
+    .victory.show{display:block}
+    .victory-title{font-size:44px;font-weight:1000;color:#ffe45e;line-height:1.15;margin:0 0 12px;text-align:center}
+    .victory-sub{font-size:24px;font-weight:900;text-align:center;margin-bottom:14px;color:#fff}
+    .roles-end{display:grid;gap:10px;margin-top:14px}
+    .roles-end .player-item{background:#16325e}
+    .host-only{display:inline-flex;gap:8px}
+
+    .notice-card{position:sticky;top:8px;z-index:35}
+    .notice-card .notice{font-size:24px}
+    .kick-btn{padding:10px 12px;border-radius:12px;font-size:14px}
+    body.player-view .host-panel{display:none}
+    body.player-view .grid{grid-template-columns:1fr}
+    body:not(.mode-selected) .wrap{display:none}
+    .entry-screen{display:none;max-width:760px;margin:0 auto;padding:20px}
+    body:not(.mode-selected) .entry-screen{display:block}
+    .entry-card{background:#0c2146;border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:24px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+    .entry-title{font-size:34px;font-weight:900;text-align:center;margin-bottom:10px}
+    .entry-actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+    .simple-player-only{display:none}
+    body.mode-participant-intro .host-panel, body.mode-participant-intro .notice-card, body.mode-participant-intro #roleSummaryCard, body.mode-participant-intro #victoryCard, body.mode-participant-intro #participantListCard, body.mode-participant-intro #playerStatusCard, body.mode-participant-intro #actionCard{display:none}
+    body.mode-participant-intro .simple-player-only{display:block}
+    body.mode-participant-intro #playerJoinCard{display:none}
+    body.mode-participant .host-panel{display:none}
+    body.mode-participant .grid{grid-template-columns:1fr}
+    body.mode-participant .sub{display:none}
+    body.mode-participant .wrap{max-width:760px}
+    body.mode-participant .simple-player-only{display:none}
+    body.mode-participant #playerJoinCard{display:none}
+    body.mode-host .simple-player-only{display:none}
+    @media (max-width:640px){
+      .notice-card{top:calc(env(safe-area-inset-top) + 4px)}
+      .notice-card .section-title{font-size:20px}
+      .notice-card .notice{font-size:22px;line-height:1.6}
+    }
+
+    @media (max-width:1100px){
+      .grid{grid-template-columns:1fr}
+      .counts{grid-template-columns:repeat(4,minmax(0,1fr))}
+      .target-grid{grid-template-columns:1fr}
+      h1{font-size:36px}
+      .sub{font-size:18px}
+      .notice{font-size:20px}
+    }
+    @media (max-width:640px){
+      .wrap{padding:12px}
+      .counts{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .role-name{font-size:42px}
+      .big-stage{font-size:28px}
+      .victory-title{font-size:34px}
+      .notice{font-size:19px;padding:16px}
+      .section-title{font-size:22px}
+    }
+  </style>
+</head>
+<body>
+  <div class="entry-screen" id="entryScreen">
+    <div class="entry-card">
+      <div class="entry-title">마피아게임에 참여하시겠습니까?</div>
+      <div class="muted" style="text-align:center">휴대폰 참가자는 예를 눌러 간단한 입장 화면으로, 진행용 컴퓨터는 아니오를 눌러 전체 화면으로 들어가면 된다.</div>
+      <div class="entry-actions">
+        <button class="btn-green" id="entryYesBtn">예</button>
+        <button class="btn-gray" id="entryNoBtn">아니오</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <h1>실시간 마피아 진행 시스템</h1>
+    <div class="sub">호스트 컴퓨터 1대와 각자 휴대폰으로 같은 페이지에 접속해서 방 생성, 참가, 실시간 투표, 밤 행동 선택까지 진행 가능하다.</div>
+
+    <div class="card notice-card">
+      <div class="between"><div class="section-title">전체 공지</div><div class="pill" id="phaseBadge">대기</div></div>
+      <div class="notice" id="hostNotice">방을 만들고 참가자들을 연결해줘.</div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card host-panel" id="hostPanel">
+          <div class="between"><div class="section-title">호스트 화면</div><div class="pill" id="roomBadge">방 없음</div></div>
+          <div class="row">
+            <input id="hostName" value="호스트PC" placeholder="호스트 이름" style="flex:1;min-width:200px" />
+            <input id="existingRoomInput" placeholder="기존 방 코드 연결" style="flex:1;min-width:200px" />
+            <button class="btn-gray" id="connectExistingRoomBtn">방 연결</button>
+          </div>
+          <div class="warning" style="margin-top:12px"><b>절대 조작하지 마시오.</b> 이 화면은 호스트 진행용이다. 참가자들은 이 칸에 방 코드를 입력하는 것이 아니라, 아래로 스크롤해서 참가자 화면의 방 코드 입력칸에 입력해야 한다.</div>
+          <div class="divider"></div>
+          <div class="between"><div class="section-title" style="margin:0">인원수 선택</div><div class="pill" id="countBadge">10인 기본</div></div>
+          <div class="counts" id="countButtons"></div>
+          <div class="row" style="margin:-2px 0 12px">
+            <button type="button" class="toggle-chip" id="testModeBtn">테스트 모드 OFF</button>
+            <div class="tiny" id="testModeHelp">기본값: 선택한 인원수가 모두 모여야 역할 배정 가능</div>
+          </div>
+          <div class="row">
+            <button class="btn-green" id="createRoomBtn">새 방 만들기</button>
+            <button class="btn-blue" id="assignRolesBtn">역할 섞어서 배정</button>
+            <button class="btn-yellow" id="startDayVoteBtn">낮 시작</button>
+            <button class="btn-purple" id="startNightBtn">밤 시작</button>
+            <button class="btn-gray" id="resolveNightBtn">밤 결과 적용</button>
+            <button class="btn-red" id="closeNominationBtn">최다 득표 확정</button>
+            <button class="btn-blue" id="startExecutionVoteBtn">찬반 투표 시작</button>
+            <button class="btn-red" id="closeExecutionVoteBtn">찬반 마감</button>
+            <button class="btn-dark" id="restartSameMembersBtn">같은 멤버로 다시 시작</button>
+          </div>
+        </div>
+
+        <div class="card" id="participantListCard">
+          <div class="between"><div class="section-title">현재 참여자 목록</div><div class="pill" id="aliveBadge">생존 0 / 전체 0</div></div>
+          <div class="player-list" id="playerList"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card victory" id="victoryCard">
+          <div class="victory-title" id="victoryTitle">시민 팀 승리!</div>
+          <div class="victory-sub" id="victorySub">참가자 누구누구가 승리했다.</div>
+          <div class="roles-end" id="victoryRoles"></div>
+        </div>
+
+        <div class="card" id="playerJoinCard">
+          <div class="section-title">참가자 화면</div>
+          <div class="row">
+            <input id="joinName" placeholder="내 이름" style="flex:1;min-width:180px" />
+            <input id="joinRoomCode" placeholder="방 코드 입력" style="flex:1;min-width:180px" />
+            <button class="btn-green" id="joinBtn">방 참가</button>
+          </div>
+          <div class="tiny" style="margin-top:10px">같은 사이트를 각자 휴대폰으로 열고 이름과 방 코드를 입력하면 된다.</div>
+        </div>
+
+        <div class="card simple-player-only" id="simpleJoinCard">
+          <div class="section-title">참여하기</div>
+          <div class="role-card" style="min-height:220px">
+            <div class="hidden-role" style="font-size:28px;font-weight:900;line-height:1.6">마피아게임에 참여하시겠습니까?</div>
+            <div class="row" style="margin-top:16px">
+              <input id="simpleRoomCode" placeholder="방코드 입력란 :" style="flex:1;min-width:180px" />
+              <input id="simpleName" placeholder="이름 :" style="flex:1;min-width:180px" />
+              <button class="btn-green" id="simpleJoinBtn">참여하기</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="playerStatusCard">
+          <div class="between"><div class="section-title">현재 단계</div><div class="pill" id="myPhaseText">참가 전</div></div>
+          <div class="stage-box">
+            <div class="between"><div class="big-stage" id="phaseBigText">게임 대기 중</div><div class="pill" id="myNameBadge">참가자</div></div>
+            <div class="tiny" id="privateInfo">개인 알림이 없으면 여기에 표시된다.</div>
+          </div>
+          <div class="divider"></div>
+          <div class="role-card" id="myRoleCard"><div class="hidden-role">방에 참가하고 역할 배정 후에 내 직업을 확인할 수 있다.</div></div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn-blue" id="revealRoleBtn">내 직업 확인</button>
+            <button class="btn-gray" id="hideRoleBtn">가리기</button>
+          </div>
+        </div>
+
+        <div class="card" id="actionCard">
+          <div class="between"><div class="section-title">행동 화면</div><div class="pill" id="actionRoomBadge">방 코드 -</div></div>
+          <div class="tiny" id="nightHint">현재 단계에 따라 투표 또는 능력 선택이 아래에 나타난다.</div>
+          <div class="current-selection" id="currentSelectionBox" style="margin:10px 0">현재 선택: 없음</div>
+          <div class="current-selection" id="teamSyncBox" style="display:none;margin-bottom:10px">공유 정보 없음</div>
+          <div class="target-grid" id="nightArea"></div>
+          <div class="divider"></div>
+          <div class="tiny" id="dayVoteHint">낮 시작 후에 후보 지목 또는 찬반 투표가 이 영역에 나타난다.</div>
+          <div class="target-grid" id="dayVoteArea"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="roleSummaryCard">
+      <div class="between"><div class="section-title">현재 인원수 역할 구성</div><div class="pill" id="roleSummaryBadge">10인 기준</div></div>
+      <div class="muted">아래에서 현재 선택된 인원수의 직업 구성을 확인할 수 있다. 직업을 누르면 설명 팝업이 열린다.</div>
+      <div class="role-summary" id="roleSummary"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="popupBg"><div class="modal"><h3 id="popupTitle">공지</h3><p id="popupText"></p><div class="row"><button class="btn-blue" id="closePopupBtn">닫기</button></div></div></div>
+  <div class="modal-bg" id="roleModalBg"><div class="modal"><h3 id="roleModalTitle">직업 설명</h3><p id="roleModalText"></p><div class="row"><button class="btn-blue" id="closeRoleModalBtn">닫기</button></div></div></div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCDyA0Tfrh_Q8jLtJWcAB6dzvjPEW2-grY",
+      authDomain: "mafia-a4057.firebaseapp.com",
+      projectId: "mafia-a4057",
+      storageBucket: "mafia-a4057.firebasestorage.app",
+      messagingSenderId: "1096608012804",
+      appId: "1:1096608012804:web:240bc631d2fb1c996f7351",
+      measurementId: "G-V2F1SGGBBE"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const ROLE_INFO = {
+      "마피아":"밤에 다른 마피아들과 상의해 한 명을 제거한다. 마피아끼리는 시작하자마자 서로를 알 수 있고, 밤에 누가 누구를 찍었는지도 실시간 공유된다.",
+      "마피아 보스":"마피아 팀이다. 경찰 조사에서는 시민처럼 보인다. 마피아와 동일하게 밤 선택을 공유한다.",
+      "경찰":"밤에 한 명을 조사한다. 조사 결과는 다음 공지 전에 개인 알림으로 전달된다.",
+      "의사":"밤에 한 명을 살린다. 자기 자신도 살릴 수 있다.",
+      "정치인":"낮 투표와 찬반 투표에서 표가 2표로 계산된다.",
+      "연인":"짝이 된 두 사람이다. 시작하자마자 서로를 안다. 한 명이 죽으면 다른 한 명도 함께 죽는다.",
+      "군인":"밤 공격을 한 번 막아낸다. 첫 번째 밤 공격은 버틴다.",
+      "광대":"최후발언 뒤 찬반 투표로 처형되면 광대만 단독 승리하고 게임이 즉시 끝난다.",
+      "도둑":"밤에 한 번 다른 사람의 직업을 훔친다. 도둑은 훔친 직업이 되고, 뺏긴 사람은 무직이 된다.",
+      "생존자":"밤 공격 두 번까지 무효다. 낮 투표로는 죽는다. 게임 종료 시 살아 있으면 개인 승리다.",
+      "연쇄살인마":"밤마다 한 명을 제거한다. 혼자 끝까지 남으면 승리한다.",
+      "방화범":"밤에 기름을 묻히거나 점화할 수 있다. 점화를 하면 기름 묻은 생존자가 모두 죽는다.",
+      "중개인":"첫 번째 밤에 원하는 대상 한 명을 직접 선택한다. 그 대상이 게임 종료 시 살아 있으면 개인 승리한다.",
+      "자경단":"밤에 한 번 원하는 사람을 제거할 수 있다.",
+      "탐정":"밤에 두 명을 선택해 같은 계열인지 다른 계열인지 확인한다. 결과는 개인 알림으로 전달된다.",
+      "기자":"밤에 한 명을 선택해 다음 날 시작 시 그 사람의 직업을 공개 공지한다. 한 번만 사용 가능하다.",
+      "도굴꾼":"죽은 사람 중 한 명의 직업을 이어받을 수 있다. 한 번만 사용 가능하다.",
+      "시민":"특수 능력은 없지만 토론과 투표로 승리에 기여한다.",
+      "무직":"현재는 특별한 능력이 없다. 도둑에게 직업을 빼앗기면 무직이 된다."
+    };
+
+    const SETUPS = {
+      6:["마피아","경찰","의사","군인","광대","도둑"],
+      7:["마피아","마피아 보스","경찰","의사","군인","광대","도둑"],
+      8:["마피아","마피아 보스","경찰","의사","군인","광대","도둑","생존자"],
+      9:["마피아","마피아","마피아 보스","경찰","의사","군인","광대","도둑","생존자"],
+      10:["마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑"],
+      11:["마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑","생존자"],
+      12:["마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑","생존자","연쇄살인마"],
+      13:["마피아","마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑","생존자","연쇄살인마"],
+      14:["마피아","마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑","생존자","연쇄살인마","군인"],
+      15:["마피아","마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑","생존자","연쇄살인마","군인","자경단"],
+      16:["마피아","마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑","생존자","연쇄살인마","군인","자경단","탐정"],
+      17:["마피아","마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑","생존자","연쇄살인마","군인","자경단","탐정","방화범"],
+      18:["마피아","마피아","마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑","생존자","연쇄살인마","군인","자경단","탐정","방화범"],
+      19:["마피아","마피아","마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑","생존자","연쇄살인마","군인","자경단","탐정","방화범","중개인"],
+      20:["마피아","마피아","마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑","생존자","연쇄살인마","군인","자경단","탐정","방화범","중개인","기자"],
+      21:["마피아","마피아","마피아","마피아","마피아 보스","경찰","의사","정치인","연인","연인","광대","도둑","생존자","연쇄살인마","군인","자경단","탐정","방화범","중개인","기자","도굴꾼"]
+    };
+
+    const TEAM = role => {
+      if (["마피아","마피아 보스"].includes(role)) return '마피아';
+      if (["광대","도둑","생존자","연쇄살인마","방화범","중개인"].includes(role)) return '독립';
+      return '시민';
+    };
+
+    const $ = id => document.getElementById(id);
+    const countButtonsEl = $('countButtons');
+    const roleSummaryEl = $('roleSummary');
+    const playerListEl = $('playerList');
+    const hostNoticeEl = $('hostNotice');
+    const dayVoteAreaEl = $('dayVoteArea');
+    const nightAreaEl = $('nightArea');
+
+    let selectedCount = 10;
+    let testMode = false;
+    let currentRoomCode = null;
+    let roomState = null;
+    let playersCache = [];
+    let actionsCache = [];
+    let myPlayerId = localStorage.getItem('mafia_my_player_id') || crypto.randomUUID();
+    localStorage.setItem('mafia_my_player_id', myPlayerId);
+    let roleVisible = false;
+    let unsubRoom = null, unsubPlayers = null, unsubActions = null;
+    let lastPopupKey = null;
+    let uiMode = localStorage.getItem('mafia_ui_mode') || '';
+
+    function setMode(mode){
+      uiMode = mode;
+      if(mode) localStorage.setItem('mafia_ui_mode', mode);
+      else localStorage.removeItem('mafia_ui_mode');
+      document.body.classList.remove('mode-host','mode-participant','mode-participant-intro','mode-selected');
+      if(mode){ document.body.classList.add('mode-selected', mode); }
+      renderAll();
+    }
+
+    function shuffle(arr){const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;}
+    function genCode(){return String(Math.floor(1000 + Math.random()*9000));}
+    function roomRef(code){return doc(db,'mafia_rooms',code);} 
+    function playerRef(code,id){return doc(db,'mafia_rooms',code,'players',id);} 
+    function actionRef(code,id){return doc(db,'mafia_rooms',code,'actions',id);} 
+
+    function showPopup(title,text,key=null){
+      if(key && lastPopupKey===key) return;
+      if(key) lastPopupKey=key;
+      $('popupTitle').textContent=title; $('popupText').textContent=text || '';
+      $('popupBg').classList.add('show');
+    }
+    function closePopup(){ $('popupBg').classList.remove('show'); }
+    function showRoleModal(role){ $('roleModalTitle').textContent=role; $('roleModalText').textContent=ROLE_INFO[role] || '설명 없음'; $('roleModalBg').classList.add('show'); }
+    function closeRoleModal(){ $('roleModalBg').classList.remove('show'); }
+
+    function updateTestModeUI(){
+      const btn=$('testModeBtn');
+      const help=$('testModeHelp');
+      if(!btn || !help) return;
+      btn.textContent=testMode?'테스트 모드 ON':'테스트 모드 OFF';
+      btn.className='toggle-chip'+(testMode?' active':'');
+      help.textContent=testMode?'테스트 모드: 최소 2명만 있어도 역할 배정 가능. 현재 참가자 수만큼만 역할이 배정된다.':'기본값: 선택한 인원수가 모두 모여야 역할 배정 가능';
+      $('countBadge').textContent=`${selectedCount}인 ${testMode?'테스트':'기본'}`;
+      $('roleSummaryBadge').textContent=`${selectedCount}인 기준${testMode?' (테스트 모드)':''}`;
+    }
+
+    function renderCountButtons(){
+      countButtonsEl.innerHTML='';
+      for(let n=6;n<=21;n++){
+        const btn=document.createElement('button');
+        btn.type='button'; btn.className='count-btn'+(n===selectedCount?' active':''); btn.textContent=`${n}인`;
+        btn.addEventListener('click',()=>{ selectedCount=n; updateTestModeUI(); renderCountButtons(); renderRoleSummary(); });
+        countButtonsEl.appendChild(btn);
+      }
+    }
+
+    function summarizeRoles(count){
+      const obj={};
+      (SETUPS[count]||[]).forEach(r=>obj[r]=(obj[r]||0)+1);
+      return obj;
+    }
+
+    function renderRoleSummary(){
+      roleSummaryEl.innerHTML='';
+      $('roleSummaryBadge').textContent=`${selectedCount}인 기준${testMode?' (테스트 모드)':''}`;
+      const summary=summarizeRoles(selectedCount);
+      Object.entries(summary).forEach(([role,num])=>{
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='role-chip';
+        btn.textContent=`${role} ${num}명`;
+        btn.addEventListener('click',()=>showRoleModal(role));
+        roleSummaryEl.appendChild(btn);
+      });
+    }
+
+    async function createRoom(){
+      let code='';
+      for(let i=0;i<20;i++){
+        const candidate=genCode();
+        const exists=await getDoc(roomRef(candidate));
+        if(!exists.exists()){ code=candidate; break; }
+      }
+      if(!code) return alert('방 코드를 생성하지 못했다. 다시 시도해줘.');
+      const hostName=$('hostName').value.trim()||'호스트PC';
+      await setDoc(roomRef(code),{
+        roomCode:code, hostName, hostPlayerId: myPlayerId, selectedCount, testMode, phase:'lobby', started:false, gameOver:false,
+        notice:'참가자 모집 중', popupTitle:'방 생성', popupNotice:`방 ${code} 이(가) 생성되었다. 참가자들은 아래 참가자 화면에서 숫자 4자리 방 코드를 입력해 접속하면 된다.`, popupKey:Date.now().toString(),
+        nomineeId:null, dayNumber:1, executionStage:'none', createdAt:serverTimestamp(), popupTs:Date.now(), winnerTitle:'', winnerSub:''
+      });
+      currentRoomCode=code;
+      setMode('mode-host');
+      connectRoom(code);
+    }
+
+    async function connectExistingRoom(){
+      const code=$('existingRoomInput').value.trim().toUpperCase();
+      if(!code) return alert('연결할 방 코드를 입력해줘.');
+      const snap=await getDoc(roomRef(code));
+      if(!snap.exists()) return alert('그 방 코드는 없다.');
+      currentRoomCode=code;
+      setMode('mode-host');
+      connectRoom(code);
+    }
+
+    function connectRoom(code){
+      currentRoomCode=code;
+      $('roomBadge').textContent=`방 ${code}`;
+      $('actionRoomBadge').textContent=`방 코드 ${code}`;
+      if(unsubRoom) unsubRoom(); if(unsubPlayers) unsubPlayers(); if(unsubActions) unsubActions();
+      unsubRoom=onSnapshot(roomRef(code), snap=>{
+        if(!snap.exists()) return;
+        roomState=snap.data();
+        if(roomState?.selectedCount){ selectedCount=roomState.selectedCount; if(typeof roomState.testMode==='boolean') testMode=roomState.testMode; renderCountButtons(); renderRoleSummary(); updateTestModeUI(); }
+        renderAll();
+        if(roomState.popupNotice) showPopup(roomState.popupTitle||'공지', roomState.popupNotice, roomState.popupKey);
+      });
+      unsubPlayers=onSnapshot(collection(db,'mafia_rooms',code,'players'), snap=>{
+        playersCache=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.joinedOrder||0)-(b.joinedOrder||0));
+        renderAll();
+      });
+      unsubActions=onSnapshot(collection(db,'mafia_rooms',code,'actions'), snap=>{
+        actionsCache=snap.docs.map(d=>({id:d.id,...d.data()}));
+        renderAll();
+      });
+    }
+
+    async function joinRoom(){
+      const code=$('joinRoomCode').value.trim().toUpperCase();
+      const name=$('joinName').value.trim();
+      if(!code || !name) return alert('이름과 방 코드를 입력해줘.');
+      const rs=await getDoc(roomRef(code));
+      if(!rs.exists()) return alert('방 코드가 없다.');
+      currentRoomCode=code;
+      const existing=await getDoc(playerRef(code,myPlayerId));
+      if(!existing.exists()){
+        const joinedOrder=(await getDocs(collection(db,'mafia_rooms',code,'players'))).size+1;
+        await setDoc(playerRef(code,myPlayerId),{
+          name, joinedOrder, alive:true, role:null, loverId:null, voteTarget:null, confirmVote:null,
+          shieldUsed:false, survivorHitsLeft:2, stolenUsed:false, vigilanteUsed:false, journalistUsed:false, graverobberUsed:false,
+          doused:false, privateNotice:'', targetPlayerId:null, savedSelf:true
+        });
+      } else {
+        await updateDoc(playerRef(code,myPlayerId),{name});
+      }
+      setMode('mode-participant');
+      connectRoom(code);
+    }
+
+    async function clearActions(){
+      const list=[...actionsCache];
+      for(const a of list){ await deleteDoc(actionRef(currentRoomCode,a.id)); }
+    }
+
+    async function dealRolesAndStart(){
+      const roles=shuffle([...SETUPS[selectedCount]]).slice(0, playersCache.length);
+      const lovers=[];
+      const baseUpdates=[];
+      for(let i=0;i<playersCache.length;i++){
+        const p=playersCache[i]; const role=roles[i];
+        if(role==='연인') lovers.push(p.id);
+        baseUpdates.push(updateDoc(playerRef(currentRoomCode,p.id),{
+          alive:true, role, loverId:null, voteTarget:null, confirmVote:null, shieldUsed:false, survivorHitsLeft:2,
+          stolenUsed:false, vigilanteUsed:false, journalistUsed:false, graverobberUsed:false,
+          doused:false, privateNotice:'', targetPlayerId:null
+        }));
+      }
+      await Promise.all(baseUpdates);
+
+      if(lovers.length>=2){
+        await updateDoc(playerRef(currentRoomCode,lovers[0]),{loverId:lovers[1]});
+        await updateDoc(playerRef(currentRoomCode,lovers[1]),{loverId:lovers[0]});
+      }
+
+      const refreshed=(await getDocs(collection(db,'mafia_rooms',currentRoomCode,'players'))).docs.map(d=>({id:d.id,...d.data()}));
+      const mafiaNames=refreshed.filter(p=>['마피아','마피아 보스'].includes(p.role)).map(p=>p.name);
+      for(const p of refreshed){
+        let note='';
+        if(['마피아','마피아 보스'].includes(p.role)) note += `같은 마피아: ${mafiaNames.filter(n=>n!==p.name).join(', ') || '없음'}`;
+        if(p.role==='연인' && p.loverId){ const lover=refreshed.find(x=>x.id===p.loverId); note += `${note?'\n':''}당신의 연인: ${lover?.name || ''}`; }
+        if(p.role==='중개인'){
+          const candidates=refreshed.filter(x=>x.id!==p.id);
+          const target=candidates[Math.floor(Math.random()*candidates.length)];
+          await updateDoc(playerRef(currentRoomCode,p.id),{targetPlayerId:target.id});
+          note += `${note?'\n':''}당신이 지켜볼 대상: ${target.name}`;
+        }
+        if(note) await updateDoc(playerRef(currentRoomCode,p.id),{privateNotice:note});
+      }
+      await clearActions();
+      await updateDoc(roomRef(currentRoomCode),{
+        selectedCount, started:true, gameOver:false, phase:'day_vote', executionStage:'none', nomineeId:null, dayNumber:1,
+        winnerTitle:'', winnerSub:'',
+        notice:'게임이 시작되었다. 낮이 시작된다. 직업을 확인해줘.', popupTitle:'게임 시작', popupNotice:'게임이 시작되었다. 낮이 시작된다. 직업을 확인해줘.', popupKey:Date.now().toString(), popupTs:Date.now()
+      });
+    }
+
+    async function assignRoles(){
+      if(!currentRoomCode || !roomState) return alert('먼저 방을 만들어줘.');
+      if(testMode){
+        if(playersCache.length < 2) return alert('테스트 모드에서는 최소 2명은 있어야 한다.');
+      } else {
+        if(playersCache.length !== selectedCount) return alert(`현재 참가자는 ${playersCache.length}명이고 선택 인원은 ${selectedCount}명이다. 인원수를 맞춰줘.`);
+      }
+      await dealRolesAndStart();
+    }
+
+    function getMe(){ return playersCache.find(p=>p.id===myPlayerId) || null; }
+    function isHost(){ return !!(roomState && roomState.hostPlayerId===myPlayerId); }
+    function voteWeight(role){ return role==='정치인' ? 2 : 1; }
+
+    async function castNomination(targetId){ const me=getMe(); if(!me || !me.alive) return; await updateDoc(playerRef(currentRoomCode,myPlayerId),{voteTarget:targetId}); }
+    async function castExecutionVote(choice){ const me=getMe(); if(!me || !me.alive) return; await updateDoc(playerRef(currentRoomCode,myPlayerId),{confirmVote:choice}); }
+
+    async function closeNomination(){
+      if(!currentRoomCode || roomState.phase!=='day_vote') return;
+      const alive=playersCache.filter(p=>p.alive);
+      const tally={};
+      alive.forEach(p=>{ if(p.voteTarget) tally[p.voteTarget]=(tally[p.voteTarget]||0)+voteWeight(p.role); });
+      const sorted=Object.entries(tally).sort((a,b)=>b[1]-a[1]);
+      if(!sorted.length) return alert('아직 지목표가 없다.');
+      const [nomineeId, score]=sorted[0];
+      const second=sorted[1];
+      if(second && second[1]===score){
+        await updateDoc(roomRef(currentRoomCode),{ notice:'최다 득표 동률로 아무도 최후발언 대상이 되지 않았다.', popupTitle:'지목 결과', popupNotice:'최다 득표 동률로 이번에는 처형 후보가 없다.', popupKey:Date.now().toString(), popupTs:Date.now() });
+        for(const p of alive){ if(p.voteTarget) await updateDoc(playerRef(currentRoomCode,p.id),{voteTarget:null}); }
+        return;
+      }
+      const nominee=playersCache.find(p=>p.id===nomineeId);
+      await updateDoc(roomRef(currentRoomCode),{
+        phase:'final_words', nomineeId, executionStage:'final_words',
+        notice:`${nominee?.name || '후보'} 이(가) 최다 득표를 받았다. 최후발언 후 찬반 투표를 진행한다.`,
+        popupTitle:'최후발언', popupNotice:`${nominee?.name || '후보'} 이(가) 최다 득표를 받아 최후발언 대상이 되었다.`, popupKey:Date.now().toString(), popupTs:Date.now()
+      });
+    }
+
+    async function startExecutionVote(){
+      if(!currentRoomCode || roomState.phase!=='final_words' || !roomState.nomineeId) return;
+      for(const p of playersCache.filter(x=>x.confirmVote!=null)){ await updateDoc(playerRef(currentRoomCode,p.id),{confirmVote:null}); }
+      const nominee=playersCache.find(p=>p.id===roomState.nomineeId);
+      await updateDoc(roomRef(currentRoomCode),{
+        phase:'execution_vote', executionStage:'execution_vote',
+        notice:`${nominee?.name || '후보'} 처형 여부 찬반 투표를 시작한다.`,
+        popupTitle:'찬반 투표', popupNotice:`${nominee?.name || '후보'} 을(를) 죽일지 살릴지 찬반 투표를 해줘.`, popupKey:Date.now().toString(), popupTs:Date.now()
+      });
+    }
+
+    async function killPlayer(playerId, opts={}){
+      const player=playersCache.find(p=>p.id===playerId);
+      if(!player || !player.alive) return {died:false, reason:'already_dead'};
+      const byVote=opts.byVote||false;
+      if(!byVote){
+        if(player.role==='생존자'){
+          const hits=player.survivorHitsLeft ?? 2;
+          if(hits>0){ await updateDoc(playerRef(currentRoomCode,player.id),{survivorHitsLeft:hits-1}); return {died:false, reason:'survivor_block'}; }
+        }
+        if(player.role==='군인' && !player.shieldUsed){ await updateDoc(playerRef(currentRoomCode,player.id),{shieldUsed:true}); return {died:false, reason:'soldier_block'}; }
+      }
+      await updateDoc(playerRef(currentRoomCode,player.id),{alive:false});
+      if(player.loverId){
+        const lover=playersCache.find(p=>p.id===player.loverId);
+        if(lover && lover.alive) await updateDoc(playerRef(currentRoomCode,lover.id),{alive:false});
+      }
+      return {died:true, reason:'dead'};
+    }
+
+    async function closeExecutionVote(){
+      if(!currentRoomCode || roomState.phase!=='execution_vote' || !roomState.nomineeId) return;
+      const alive=playersCache.filter(p=>p.alive);
+      let yes=0,no=0;
+      alive.forEach(p=>{
+        if(p.confirmVote==='yes') yes += voteWeight(p.role);
+        if(p.confirmVote==='no') no += voteWeight(p.role);
+      });
+      const nominee=playersCache.find(p=>p.id===roomState.nomineeId);
+      let msg='';
+      if(yes>no){
+        if(nominee?.role==='광대'){
+          await updateDoc(playerRef(currentRoomCode,nominee.id),{alive:false});
+          await finishGame('광대 단독 승리!', `${nominee.name} 이(가) 광대로 처형되어 광대만 승리했다.`);
+          return;
+        }
+        await killPlayer(nominee.id,{byVote:true});
+        msg=`찬성 ${yes}표, 반대 ${no}표로 ${nominee?.name || '후보'} 이(가) 처형되었다.`;
+      } else {
+        msg=`찬성 ${yes}표, 반대 ${no}표로 ${nominee?.name || '후보'} 은(는) 살아남았다.`;
+      }
+      for(const p of alive){ await updateDoc(playerRef(currentRoomCode,p.id),{voteTarget:null, confirmVote:null}); }
+      await updateDoc(roomRef(currentRoomCode),{phase:'day_result', executionStage:'done', notice:msg, popupTitle:'찬반 결과', popupNotice:msg, popupKey:Date.now().toString(), popupTs:Date.now()});
+      await checkWin();
+    }
+
+    async function submitNightAction(payload){
+      const me=getMe(); if(!me || !me.alive || roomState.phase!=='night') return;
+      await setDoc(actionRef(currentRoomCode,myPlayerId),{
+        actorId:myPlayerId, actorName:me.name, role:me.role, ...payload, ts:Date.now()
+      });
+    }
+
+    async function startNight(){
+      if(!currentRoomCode) return;
+      for(const p of playersCache){ if(p.voteTarget || p.confirmVote) await updateDoc(playerRef(currentRoomCode,p.id),{voteTarget:null, confirmVote:null}); }
+      window.detectiveFirstPickId = null;
+      await clearActions();
+      await updateDoc(roomRef(currentRoomCode),{phase:'night', notice:'밤이 시작되었다. 각자 능력을 선택해줘.', popupTitle:'밤 시작', popupNotice:'밤이 시작되었다. 각자 휴대폰에서 능력을 선택해줘.', popupKey:Date.now().toString(), popupTs:Date.now()});
+    }
+    async function startDayVote(){
+      if(!currentRoomCode) return;
+      for(const p of playersCache){ if(p.voteTarget || p.confirmVote) await updateDoc(playerRef(currentRoomCode,p.id),{voteTarget:null, confirmVote:null}); }
+      window.detectiveFirstPickId = null;
+      await updateDoc(roomRef(currentRoomCode),{phase:'day_vote', nomineeId:null, executionStage:'none', notice:`낮 ${roomState?.dayNumber || 1} 투표를 시작한다.`, popupTitle:'낮 시작', popupNotice:'낮 투표를 시작한다. 지목표를 던져줘.', popupKey:Date.now().toString(), popupTs:Date.now()});
+    }
+
+    async function resolveNight(){
+      if(!currentRoomCode || roomState.phase!=='night') return;
+      let logs=[];
+      const saved=new Set();
+      const kills=[];
+      const mafiaActs=actionsCache.filter(a=>['마피아','마피아 보스'].includes(a.role) && a.targetId);
+      const doctorActs=actionsCache.filter(a=>a.role==='의사' && a.targetId);
+      const policeActs=actionsCache.filter(a=>a.role==='경찰' && a.targetId);
+      const skActs=actionsCache.filter(a=>a.role==='연쇄살인마' && a.targetId);
+      const thiefActs=actionsCache.filter(a=>a.role==='도둑' && a.targetId);
+      const vigilActs=actionsCache.filter(a=>a.role==='자경단' && a.targetId);
+      const detectActs=actionsCache.filter(a=>a.role==='탐정' && a.targetId && a.targetId2);
+      const jourActs=actionsCache.filter(a=>a.role==='기자' && a.targetId);
+      const graveActs=actionsCache.filter(a=>a.role==='도굴꾼' && a.targetId);
+      const arsonActs=actionsCache.filter(a=>a.role==='방화범');
+      const brokerActs=actionsCache.filter(a=>a.role==='중개인' && a.targetId);
+
+      doctorActs.forEach(a=>saved.add(a.targetId));
+
+      if(mafiaActs.length){
+        const tally={}; mafiaActs.forEach(a=> tally[a.targetId]=(tally[a.targetId]||0)+1);
+        const targetId=Object.entries(tally).sort((a,b)=>b[1]-a[1])[0][0];
+        kills.push({targetId, source:'마피아'});
+      }
+      skActs.forEach(a=>kills.push({targetId:a.targetId, source:'연쇄살인마'}));
+      for(const a of vigilActs){
+        const actor=playersCache.find(p=>p.id===a.actorId);
+        if(actor && !actor.vigilanteUsed){ kills.push({targetId:a.targetId, source:'자경단'}); await updateDoc(playerRef(currentRoomCode,actor.id),{vigilanteUsed:true}); }
+      }
+
+      for(const a of thiefActs){
+        const actor=playersCache.find(p=>p.id===a.actorId); const target=playersCache.find(p=>p.id===a.targetId);
+        if(actor && target && !actor.stolenUsed && target.alive){
+          const stolenRole=target.role;
+          await updateDoc(playerRef(currentRoomCode,actor.id),{role:stolenRole, stolenUsed:true, privateNotice:`도둑 성공. 이제 당신의 직업은 ${stolenRole} 이다.`});
+          await updateDoc(playerRef(currentRoomCode,target.id),{role:'무직', privateNotice:`도둑에게 직업을 빼앗겼다. 이제 당신은 무직이다.`});
+          logs.push(`어젯밤 누군가의 직업이 도둑맞아 무직이 되었다.`);
+        }
+      }
+
+      for(const a of detectActs){
+        const actor=playersCache.find(p=>p.id===a.actorId);
+        const target1=playersCache.find(p=>p.id===a.targetId);
+        const target2=playersCache.find(p=>p.id===a.targetId2);
+        if(actor && target1 && target2){
+          const same = TEAM(target1.role) === TEAM(target2.role);
+          await updateDoc(playerRef(currentRoomCode,actor.id),{privateNotice:`탐정 결과: ${target1.name} 와(과) ${target2.name} 는(은) ${same ? '같은 계열' : '다른 계열'}이다.`});
+        }
+      }
+      for(const a of policeActs){
+        const actor=playersCache.find(p=>p.id===a.actorId); const target=playersCache.find(p=>p.id===a.targetId);
+        if(actor && target){ const seen=(target.role==='마피아') ? '마피아' : (target.role==='마피아 보스' ? '시민' : '시민'); await updateDoc(playerRef(currentRoomCode,actor.id),{privateNotice:`경찰 결과: ${target.name} 은(는) ${seen} 으로 보인다.`}); }
+      }
+      for(const a of jourActs){
+        const actor=playersCache.find(p=>p.id===a.actorId); const target=playersCache.find(p=>p.id===a.targetId);
+        if(actor && target && !actor.journalistUsed){ await updateDoc(playerRef(currentRoomCode,actor.id),{journalistUsed:true}); logs.push(`기자 속보: ${target.name} 의 직업은 ${target.role} 이다.`); }
+      }
+      for(const a of graveActs){
+        const actor=playersCache.find(p=>p.id===a.actorId); const target=playersCache.find(p=>p.id===a.targetId);
+        if(actor && target && !actor.graverobberUsed && !target.alive){ await updateDoc(playerRef(currentRoomCode,actor.id),{role:target.role, graverobberUsed:true, privateNotice:`도굴 성공. 이제 당신의 직업은 ${target.role} 이다.`}); logs.push(`어젯밤 도굴꾼이 죽은 자의 힘을 이어받았다.`); }
+      }
+      for(const a of brokerActs){
+        const actor=playersCache.find(p=>p.id===a.actorId); const target=playersCache.find(p=>p.id===a.targetId);
+        if(actor && target && !actor.targetPlayerId){
+          await updateDoc(playerRef(currentRoomCode,actor.id),{targetPlayerId:target.id, privateNotice:`당신이 지켜볼 대상: ${target.name}`});
+          logs.push(`어젯밤 중개인이 지켜볼 대상을 정했다.`);
+        }
+      }
+      for(const a of arsonActs){
+        if(a.actionType==='douse' && a.targetId){ await updateDoc(playerRef(currentRoomCode,a.targetId),{doused:true}); }
+        if(a.actionType==='ignite'){ playersCache.filter(p=>p.alive && p.doused).forEach(p=>kills.push({targetId:p.id, source:'방화범'})); logs.push('방화범이 점화를 시도했다.'); }
+      }
+
+      for(const k of kills){
+        const target=playersCache.find(p=>p.id===k.targetId); if(!target || !target.alive) continue;
+        if(saved.has(k.targetId)){ logs.push(`${target.name} 은(는) 의사의 치료로 살아남았다.`); continue; }
+        const result=await killPlayer(k.targetId,{byVote:false});
+        if(result.died) logs.push(`${target.name} 이(가) ${k.source} 에 의해 죽었다.`);
+        if(result.reason==='survivor_block') logs.push(`${target.name} 은(는) 생존자 능력으로 버텼다.`);
+        if(result.reason==='soldier_block') logs.push(`${target.name} 은(는) 군인 능력으로 버텼다.`);
+      }
+
+      await clearActions();
+      await updateDoc(roomRef(currentRoomCode),{
+        phase:'day_vote', dayNumber:(roomState.dayNumber||1)+1, nomineeId:null, executionStage:'none',
+        notice: logs.length ? logs.join('\n') : '아무 일도 일어나지 않았다.',
+        popupTitle:'밤 결과', popupNotice: logs.length ? logs.join('\n') : '아무 일도 일어나지 않았다.', popupKey:Date.now().toString(), popupTs:Date.now()
+      });
+      await checkWin();
+    }
+
+    async function finishGame(title, sub){
+      await updateDoc(roomRef(currentRoomCode),{
+        phase:'game_over', gameOver:true,
+        winnerTitle:title, winnerSub:sub,
+        notice:`${title}\n${sub}`,
+        popupTitle:'게임 종료', popupNotice:`${title}\n${sub}`, popupKey:Date.now().toString(), popupTs:Date.now()
+      });
+    }
+
+    async function checkWin(){
+      const alive=playersCache.filter(p=>p.alive);
+      const mafiaAlive=alive.filter(p=>['마피아','마피아 보스'].includes(p.role));
+      const skAlive=alive.filter(p=>p.role==='연쇄살인마');
+      const arsonAlive=alive.filter(p=>p.role==='방화범');
+      let winnerTitle=''; let winnerNames=[];
+      if(skAlive.length===1 && alive.length===1){ winnerTitle='연쇄살인마 승리!'; winnerNames=[skAlive[0].name]; }
+      else if(arsonAlive.length===1 && alive.length===1){ winnerTitle='방화범 승리!'; winnerNames=[arsonAlive[0].name]; }
+      else if(mafiaAlive.length>0 && mafiaAlive.length >= alive.length - mafiaAlive.length){ winnerTitle='마피아 팀 승리!'; winnerNames=mafiaAlive.map(p=>p.name); }
+      else if(mafiaAlive.length===0 && skAlive.length===0 && arsonAlive.length===0){ winnerTitle='시민 팀 승리!'; winnerNames=alive.filter(p=>TEAM(p.role)==='시민').map(p=>p.name); }
+      if(!winnerTitle) return;
+      const bonus=[];
+      alive.forEach(p=>{ if(p.role==='생존자') bonus.push(`${p.name}(생존자)`); if(p.role==='중개인'){ const target=playersCache.find(x=>x.id===p.targetPlayerId); if(target && target.alive) bonus.push(`${p.name}(중개인)`); } });
+      const winnerSub=`승리 참가자: ${[...winnerNames,...bonus].join(', ') || '없음'}`;
+      await finishGame(winnerTitle, winnerSub);
+    }
+
+    async function kickPlayer(playerId){
+      if(!currentRoomCode) return;
+      if(!isHost()) return alert('방을 만든 호스트만 강퇴할 수 있다.');
+      const target = playersCache.find(p=>p.id===playerId);
+      if(!target) return;
+      if(!confirm(`${target.name} 님을 방에서 강퇴할까?`)) return;
+      const related = actionsCache.filter(a=>a.actorId===playerId || a.targetId===playerId);
+      for(const a of related){ await deleteDoc(actionRef(currentRoomCode,a.id)); }
+      await deleteDoc(playerRef(currentRoomCode, playerId));
+      await updateDoc(roomRef(currentRoomCode),{
+        notice:`${target.name} 이(가) 방에서 강퇴되었다.`,
+        popupTitle:'강퇴',
+        popupNotice:`${target.name} 이(가) 방에서 강퇴되었다.`,
+        popupKey:Date.now().toString(),
+        popupTs:Date.now()
+      });
+    }
+
+    async function restartSameMembers(){
+      if(!currentRoomCode || playersCache.length===0) return;
+      await clearActions();
+      for(const p of playersCache){
+        await updateDoc(playerRef(currentRoomCode,p.id),{
+          alive:true, role:null, loverId:null, voteTarget:null, confirmVote:null, shieldUsed:false, survivorHitsLeft:2,
+          stolenUsed:false, vigilanteUsed:false, journalistUsed:false, graverobberUsed:false, doused:false,
+          privateNotice:'', targetPlayerId:null
+        });
+      }
+      await updateDoc(roomRef(currentRoomCode),{
+        selectedCount, testMode, started:false, gameOver:false, phase:'lobby', nomineeId:null, executionStage:'none', dayNumber:1,
+        winnerTitle:'', winnerSub:'',
+        notice:'같은 멤버로 새 판을 준비한다. 곧 자동으로 역할을 다시 배정한다.', popupTitle:'재시작 준비', popupNotice:'같은 멤버로 새 판을 시작한다. 역할을 다시 배정한다.', popupKey:Date.now().toString(), popupTs:Date.now()
+      });
+      await dealRolesAndStart();
+    }
+
+    function renderPlayerList(){
+      playerListEl.innerHTML='';
+      const showRoles = !!roomState?.gameOver;
+      const hostView = isHost();
+      playersCache.forEach(p=>{
+        const div=document.createElement('div');
+        div.className='player-item'+(p.alive?'':' dead');
+        const roleText = showRoles ? (p.role || '미배정') : (p.id===myPlayerId && roleVisible && p.role ? p.role : '직업 비공개');
+        const left = document.createElement('div');
+        left.innerHTML = `<b>${(p.joinedOrder||0)}. ${p.name}</b> ${p.id===myPlayerId?'(나)':''}<div class="tiny ${showRoles?'':'hidden-role'}">${roleText}</div>`;
+        const right = document.createElement('div');
+        right.className='host-only';
+        right.innerHTML = `<div class="tiny">${p.alive?'생존':'사망'}</div>`;
+        if(hostView && p.id!==myPlayerId){
+          const kickBtn=document.createElement('button');
+          kickBtn.className='btn-red kick-btn';
+          kickBtn.textContent='강퇴';
+          kickBtn.onclick=()=>kickPlayer(p.id);
+          right.appendChild(kickBtn);
+        }
+        div.appendChild(left);
+        div.appendChild(right);
+        playerListEl.appendChild(div);
+      });
+      $('aliveBadge').textContent=`생존 ${playersCache.filter(p=>p.alive).length} / 전체 ${playersCache.length}`;
+    }
+
+    function renderVictory(){
+      const card=$('victoryCard');
+      const list=$('victoryRoles');
+      if(!roomState?.gameOver){ card.classList.remove('show'); list.innerHTML=''; return; }
+      card.classList.add('show');
+      $('victoryTitle').textContent=roomState.winnerTitle || '게임 종료';
+      $('victorySub').textContent=roomState.winnerSub || '';
+      list.innerHTML='';
+      playersCache.forEach(p=>{
+        const div=document.createElement('div');
+        div.className='player-item';
+        div.innerHTML=`<div><b>${p.name}</b><div class="tiny">${TEAM(p.role)} 팀</div></div><div><b>${p.role || '미배정'}</b></div>`;
+        list.appendChild(div);
+      });
+    }
+
+    function renderRoleCard(){
+      const me=getMe();
+      const phaseLabel = roomState ? ({lobby:'대기',day_vote:'낮 지목 투표 중',final_words:'최후발언',execution_vote:'찬반 투표 중',day_result:'낮 결과',night:'밤 능력 선택 중',game_over:'게임 종료'}[roomState.phase] || roomState.phase) : '참가 전';
+      $('myPhaseText').textContent = phaseLabel;
+      $('phaseBigText').textContent = phaseLabel;
+      $('myNameBadge').textContent = me?.name || '참가자';
+      $('privateInfo').textContent = me?.privateNotice || '개인 알림이 없으면 여기에 표시된다.';
+      if(!me || !me.role){ $('myRoleCard').innerHTML='<div class="hidden-role">방에 참가하고 역할 배정 후에 내 직업을 확인할 수 있다.</div>'; return; }
+      if(!roleVisible){ $('myRoleCard').innerHTML='<div class="hidden-role">다른 사람이 보지 않게 한 뒤 내 직업 확인을 눌러줘.</div>'; return; }
+      $('myRoleCard').innerHTML=`<div class="tiny">당신의 직업은</div><div class="role-name">${me.role}</div><div class="muted">${ROLE_INFO[me.role]||''}</div>`;
+    }
+
+    function renderHostNotice(){
+      hostNoticeEl.textContent = roomState?.notice || '방을 만들고 참가자들을 연결해줘.';
+      $('phaseBadge').textContent = roomState ? ({lobby:'대기',day_vote:'낮 투표',final_words:'최후발언',execution_vote:'찬반 투표',day_result:'낮 결과',night:'밤',game_over:'게임 종료'}[roomState.phase] || roomState.phase) : '대기';
+    }
+
+    function renderDayArea(){
+      dayVoteAreaEl.innerHTML='';
+      const me=getMe();
+      if(!roomState || !me || !me.alive){ $('dayVoteHint').textContent='낮 시작 후에 후보 지목 또는 찬반 투표가 이 영역에 나타난다.'; return; }
+      if(roomState.phase==='day_vote'){
+        $('dayVoteHint').textContent='죽일 후보를 지목해줘. 정치인은 2표다.';
+        playersCache.filter(p=>p.alive && p.id!==me.id).forEach(p=>{
+          const box=document.createElement('div'); box.className='target-box';
+          const selected = me.voteTarget===p.id ? '현재 선택됨' : '';
+          box.innerHTML=`<div><b>${p.name}</b><div class="tiny">${selected}</div></div>`;
+          const btn=document.createElement('button'); btn.className='btn-blue'; btn.textContent='지목'; btn.onclick=()=>castNomination(p.id);
+          box.appendChild(btn); dayVoteAreaEl.appendChild(box);
+        });
+      } else if(roomState.phase==='final_words'){
+        const nominee=playersCache.find(p=>p.id===roomState.nomineeId);
+        $('dayVoteHint').textContent = nominee ? `${nominee.name} 의 최후발언 시간이다. 호스트가 찬반 투표를 시작할 때까지 기다려줘.` : '최후발언 중';
+      } else if(roomState.phase==='execution_vote'){
+        const nominee=playersCache.find(p=>p.id===roomState.nomineeId);
+        $('dayVoteHint').textContent = nominee ? `${nominee.name} 을(를) 죽일지 살릴지 투표해줘.` : '찬반 투표';
+        ['yes','no'].forEach(choice=>{
+          const box=document.createElement('div'); box.className='target-box';
+          box.innerHTML=`<div><b>${choice==='yes'?'찬성':'반대'}</b><div class="tiny">${me.confirmVote===choice?'현재 선택됨':''}</div></div>`;
+          const btn=document.createElement('button'); btn.className=choice==='yes'?'btn-red':'btn-gray'; btn.textContent='선택'; btn.onclick=()=>castExecutionVote(choice);
+          box.appendChild(btn); dayVoteAreaEl.appendChild(box);
+        });
+      } else {
+        $('dayVoteHint').textContent='낮 시작 후에 후보 지목 또는 찬반 투표가 이 영역에 나타난다.';
+      }
+    }
+
+    function renderNightArea(){
+      nightAreaEl.innerHTML='';
+      $('teamSyncBox').style.display='none';
+      const me=getMe();
+      const selection = actionsCache.find(a=>a.actorId===myPlayerId);
+      $('currentSelectionBox').textContent = selection ? `현재 선택: ${describeMySelection(selection)}` : '현재 선택: 없음';
+      if(!roomState || roomState.phase!=='night' || !me || !me.alive){ $('nightHint').textContent='현재 단계에 따라 투표 또는 능력 선택이 아래에 나타난다.'; return; }
+      $('nightHint').textContent='밤 능력을 선택해줘. 선택을 바꾸면 마지막 선택이 적용된다.';
+      const role=me.role;
+      const aliveOthers=playersCache.filter(p=>p.alive && p.id!==me.id);
+      const aliveAll=playersCache.filter(p=>p.alive);
+      const deadPlayers=playersCache.filter(p=>!p.alive);
+
+      const makeButton=(label,handler,cls='btn-purple')=>{ const b=document.createElement('button'); b.className=cls; b.textContent=label; b.onclick=handler; return b; };
+      const addTarget=(player,label='선택',handler,cls='btn-purple')=>{ const box=document.createElement('div'); box.className='target-box'; box.innerHTML=`<div><b>${player.name}</b></div>`; box.appendChild(makeButton(label,handler,cls)); nightAreaEl.appendChild(box); };
+
+      if(['마피아','마피아 보스'].includes(role)){
+        const allies=playersCache.filter(p=>['마피아','마피아 보스'].includes(p.role));
+        const mafiaActs=actionsCache.filter(a=>['마피아','마피아 보스'].includes(a.role));
+        const lines=[`같은 마피아: ${allies.map(a=>a.name).join(', ')}`];
+        if(mafiaActs.length){
+          const tally={}; mafiaActs.forEach(a=>{ const actor=playersCache.find(p=>p.id===a.actorId); const target=playersCache.find(p=>p.id===a.targetId); if(target){ tally[target.name]=(tally[target.name]||0)+1; lines.push(`${actor?.name || '마피아'} → ${target.name}`); } });
+          const top=Object.entries(tally).sort((a,b)=>b[1]-a[1])[0]; if(top) lines.unshift(`현재 최다 선택 대상: ${top[0]} (${top[1]}표)`);
+        } else lines.unshift('현재 최다 선택 대상: 없음');
+        $('teamSyncBox').style.display='block'; $('teamSyncBox').textContent=lines.join('\n');
+        aliveOthers.forEach(p=>addTarget(p,'죽이기',()=>submitNightAction({targetId:p.id, actionType:'kill'}),'btn-red'));
+        return;
+      }
+      if(role==='의사'){ aliveAll.forEach(p=>addTarget(p,'살리기',()=>submitNightAction({targetId:p.id, actionType:'save'}),'btn-blue')); return; }
+      if(role==='경찰'){ aliveOthers.forEach(p=>addTarget(p,'조사',()=>submitNightAction({targetId:p.id, actionType:'check'}),'btn-blue')); return; }
+      if(role==='연쇄살인마'){ aliveOthers.forEach(p=>addTarget(p,'죽이기',()=>submitNightAction({targetId:p.id, actionType:'kill'}),'btn-red')); return; }
+      if(role==='자경단'){
+        if(me.vigilanteUsed){ nightAreaEl.innerHTML='<div class="notice">자경단 능력은 이미 사용했다.</div>'; return; }
+        aliveOthers.forEach(p=>addTarget(p,'처단',()=>submitNightAction({targetId:p.id, actionType:'kill'}),'btn-red')); return;
+      }
+      if(role==='도둑'){
+        if(me.stolenUsed){ nightAreaEl.innerHTML='<div class="notice">도둑 능력은 이미 사용했다.</div>'; return; }
+        aliveOthers.forEach(p=>addTarget(p,'훔치기',()=>submitNightAction({targetId:p.id, actionType:'steal'}),'btn-yellow')); return;
+      }
+      if(role==='방화범'){
+        const igniteBox=document.createElement('div'); igniteBox.className='target-box'; igniteBox.innerHTML='<div><b>점화</b><div class="tiny">기름 묻은 모두를 태운다.</div></div>'; igniteBox.appendChild(makeButton('점화',()=>submitNightAction({actionType:'ignite'}),'btn-red')); nightAreaEl.appendChild(igniteBox);
+        aliveOthers.forEach(p=>addTarget(p,'기름 묻히기',()=>submitNightAction({targetId:p.id, actionType:'douse'}),'btn-yellow')); return;
+      }
+      if(role==='중개인'){
+        if(me.targetPlayerId){
+          const target=playersCache.find(p=>p.id===me.targetPlayerId);
+          nightAreaEl.innerHTML=`<div class="notice">현재 지켜보는 대상: ${target?.name || '알 수 없음'}
+중개인은 첫 번째 밤에만 대상을 고른다.</div>`;
+          return;
+        }
+        aliveOthers.forEach(p=>addTarget(p,'지켜보기',()=>submitNightAction({targetId:p.id, actionType:'mark'}),'btn-orange'));
+        return;
+      }
+      if(role==='탐정'){
+        if(!window.detectiveFirstPickId) window.detectiveFirstPickId = null;
+        const firstPick = window.detectiveFirstPickId ? playersCache.find(p=>p.id===window.detectiveFirstPickId) : null;
+        if(firstPick){
+          const info=document.createElement('div');
+          info.className='notice';
+          info.textContent=`첫 번째 선택: ${firstPick.name}. 이제 두 번째 대상을 선택해줘.`;
+          nightAreaEl.appendChild(info);
+          const resetBox=document.createElement('div');
+          resetBox.className='target-box';
+          resetBox.innerHTML='<div><b>선택 초기화</b><div class="tiny">첫 번째 선택을 다시 고를 수 있다.</div></div>';
+          resetBox.appendChild(makeButton('초기화',()=>{ window.detectiveFirstPickId=null; renderNightArea(); },'btn-gray'));
+          nightAreaEl.appendChild(resetBox);
+          aliveOthers.filter(p=>p.id!==window.detectiveFirstPickId).forEach(p=>addTarget(p,'두 번째 선택',()=>{ submitNightAction({targetId:window.detectiveFirstPickId, targetId2:p.id, actionType:'detect_compare'}); window.detectiveFirstPickId=null; },'btn-blue'));
+        } else {
+          const info=document.createElement('div');
+          info.className='notice';
+          info.textContent='탐정은 두 명을 골라 같은 계열인지 다른 계열인지 확인한다. 첫 번째 대상을 선택해줘.';
+          nightAreaEl.appendChild(info);
+          aliveOthers.forEach(p=>addTarget(p,'첫 번째 선택',()=>{ window.detectiveFirstPickId=p.id; renderNightArea(); },'btn-blue'));
+        }
+        return;
+      }
+      if(role==='기자'){
+        if(me.journalistUsed){ nightAreaEl.innerHTML='<div class="notice">기자 능력은 이미 사용했다.</div>'; return; }
+        aliveOthers.forEach(p=>addTarget(p,'공개 준비',()=>submitNightAction({targetId:p.id, actionType:'report'}),'btn-blue')); return;
+      }
+      if(role==='도굴꾼'){
+        if(me.graverobberUsed){ nightAreaEl.innerHTML='<div class="notice">도굴꾼 능력은 이미 사용했다.</div>'; return; }
+        if(deadPlayers.length===0){ nightAreaEl.innerHTML='<div class="notice">아직 죽은 사람이 없어 도굴할 수 없다.</div>'; return; }
+        deadPlayers.forEach(p=>addTarget(p,'이어받기',()=>submitNightAction({targetId:p.id, actionType:'grave'}),'btn-yellow')); return;
+      }
+      nightAreaEl.innerHTML='<div class="notice">이 직업은 직접 선택하는 밤 행동이 없다.</div>';
+    }
+
+    function describeMySelection(action){
+      if(!action) return '없음';
+      const target=playersCache.find(p=>p.id===action.targetId);
+      const targetName=target?.name || '없음';
+      switch(action.actionType){
+        case 'kill': return `${targetName} 을(를) 선택하였다.`;
+        case 'save': return `${targetName} 을(를) 살리기로 선택하였다.`;
+        case 'check': return `${targetName} 을(를) 조사하기로 선택하였다.`;
+        case 'steal': return `${targetName} 의 직업을 훔치기로 선택하였다.`;
+        case 'douse': return `${targetName} 에게 기름을 묻히기로 선택하였다.`;
+        case 'ignite': return '점화를 선택하였다.';
+        case 'detect':
+        case 'detect_compare': {
+          const target2=playersCache.find(p=>p.id===action.targetId2);
+          const target2Name=target2?.name || '없음';
+          return `${targetName} 와(과) ${target2Name} 을(를) 비교하기로 선택하였다.`;
+        }
+        case 'report': return `${targetName} 을(를) 공개 대상으로 선택하였다.`;
+        case 'grave': return `${targetName} 의 직업을 이어받기로 선택하였다.`;
+        default: return `${targetName} 을(를) 선택하였다.`;
+      }
+    }
+
+    function renderButtonsState(){
+      const hasRoom=!!currentRoomCode;
+      const hostView = isHost();
+      const canAssign = hasRoom && !roomState?.started && (testMode ? playersCache.length >= 2 : playersCache.length === selectedCount);
+      $('assignRolesBtn').disabled=!hostView || !canAssign;
+      $('startDayVoteBtn').disabled=!hostView || !hasRoom || !roomState?.started || roomState?.gameOver || roomState?.phase==='day_vote';
+      $('startNightBtn').disabled=!hostView || !hasRoom || !roomState?.started || roomState?.gameOver || roomState?.phase==='night';
+      $('resolveNightBtn').disabled=!hostView || !hasRoom || roomState?.phase!=='night' || roomState?.gameOver;
+      $('closeNominationBtn').disabled=!hostView || !hasRoom || roomState?.phase!=='day_vote' || roomState?.gameOver;
+      $('startExecutionVoteBtn').disabled=!hostView || !hasRoom || roomState?.phase!=='final_words' || roomState?.gameOver;
+      $('closeExecutionVoteBtn').disabled=!hostView || !hasRoom || roomState?.phase!=='execution_vote' || roomState?.gameOver;
+      $('restartSameMembersBtn').disabled=!hostView || !hasRoom || playersCache.length===0;
+    }
+
+    function renderAll(){
+      const inParticipantMode = uiMode==='mode-participant' || uiMode==='mode-participant-intro';
+      document.body.classList.toggle('player-view', !!currentRoomCode && !isHost());
+      if(uiMode==='mode-participant-intro'){ document.body.classList.add('mode-selected','mode-participant-intro'); }
+      if(uiMode==='mode-participant'){ document.body.classList.add('mode-selected','mode-participant'); }
+      if(uiMode==='mode-host'){ document.body.classList.add('mode-selected','mode-host'); }
+      renderPlayerList(); renderRoleCard(); renderHostNotice(); renderDayArea(); renderNightArea(); renderButtonsState(); renderVictory();
+      if(roomState?.selectedCount){ updateTestModeUI(); }
+      const me=getMe();
+      const joined = !!me;
+      const showSimpleList = inParticipantMode && joined;
+      const participantListCard = $('participantListCard');
+      const playerStatusCard = $('playerStatusCard');
+      const actionCard = $('actionCard');
+      const roleSummaryCard = $('roleSummaryCard');
+      if(inParticipantMode){
+        if(participantListCard) participantListCard.style.display = showSimpleList ? '' : 'none';
+        if(playerStatusCard) playerStatusCard.style.display = showSimpleList ? '' : 'none';
+        if(actionCard) actionCard.style.display = showSimpleList ? '' : 'none';
+        if(roleSummaryCard) roleSummaryCard.style.display = showSimpleList ? '' : 'none';
+        if($('victoryCard')) $('victoryCard').style.display = roomState?.gameOver ? '' : 'none';
+      } else {
+        if(participantListCard) participantListCard.style.display = '';
+        if(playerStatusCard) playerStatusCard.style.display = '';
+        if(actionCard) actionCard.style.display = '';
+        if(roleSummaryCard) roleSummaryCard.style.display = '';
+      }
+      const simpleJoinCard = $('simpleJoinCard');
+      if(simpleJoinCard) simpleJoinCard.style.display = uiMode==='mode-participant-intro' && !joined ? '' : 'none';
+    }
+
+    $('entryYesBtn').addEventListener('click',()=>setMode('mode-participant-intro'));
+    $('entryNoBtn').addEventListener('click',()=>setMode('mode-host'));
+    $('simpleJoinBtn').addEventListener('click',()=>{ $('joinName').value=$('simpleName').value; $('joinRoomCode').value=$('simpleRoomCode').value; joinRoom(); });
+    $('testModeBtn').addEventListener('click',()=>{ testMode=!testMode; updateTestModeUI(); renderRoleSummary(); });
+    $('createRoomBtn').addEventListener('click',createRoom);
+    $('connectExistingRoomBtn').addEventListener('click',connectExistingRoom);
+    $('joinBtn').addEventListener('click',joinRoom);
+    $('assignRolesBtn').addEventListener('click',assignRoles);
+    $('startNightBtn').addEventListener('click',startNight);
+    $('startDayVoteBtn').addEventListener('click',startDayVote);
+    $('resolveNightBtn').addEventListener('click',resolveNight);
+    $('closeNominationBtn').addEventListener('click',closeNomination);
+    $('startExecutionVoteBtn').addEventListener('click',startExecutionVote);
+    $('closeExecutionVoteBtn').addEventListener('click',closeExecutionVote);
+    $('restartSameMembersBtn').addEventListener('click',restartSameMembers);
+    $('revealRoleBtn').addEventListener('click',()=>{ roleVisible=true; renderRoleCard(); });
+    $('hideRoleBtn').addEventListener('click',()=>{ roleVisible=false; renderRoleCard(); });
+    $('closePopupBtn').addEventListener('click',closePopup); $('popupBg').addEventListener('click',e=>{ if(e.target===e.currentTarget) closePopup(); });
+    $('closeRoleModalBtn').addEventListener('click',closeRoleModal); $('roleModalBg').addEventListener('click',e=>{ if(e.target===e.currentTarget) closeRoleModal(); });
+
+    renderCountButtons(); updateTestModeUI(); renderRoleSummary(); if(uiMode==='mode-host' || uiMode==='mode-participant' || uiMode==='mode-participant-intro'){ setMode(uiMode); } else { renderAll(); }
+  </script>
+</body>
+</html>
